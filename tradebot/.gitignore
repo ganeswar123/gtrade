@@ -1,0 +1,16 @@
+backend/target/
+backend/.venv/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+*.pyc
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+.env
+.env.*
+!.env.example
+*.log
+.idea/
+.vscode/

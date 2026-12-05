@@ -1,0 +1,466 @@
+@if (!api.session()?.authenticated) {
+  <main class="login-shell">
+    <section class="login-copy">
+<span class="eyebrow">TRADEBOT / PRIVATE WORKSPACE</span>
+<h1>One place for<br>every strategy.</h1>
+<p>Connect your brokers. Test your ideas.<br>Keep performance in perspective.</p>
+<div class="safety-note">Live execution is locked. Research never places real orders.</div>
+</section>
+    <form class="panel login-form" (ngSubmit)="signIn()">
+<span class="eyebrow">SECURE ACCESS</span>
+<h2>Welcome back</h2>
+<p class="muted">Sign in to your private trading workspace.</p>
+<label>Username<input name="username" [(ngModel)]="username" autocomplete="username" required>
+</label>
+<label>Password<input name="password" type="password" [(ngModel)]="password" autocomplete="current-password" required>
+</label>
+<button class="primary" [disabled]="busy()">{{busy() ? 'Signing in…' : 'Sign in'}}</button>@if(error()){<p class="error" role="alert">{{error()}}</p>}</form>
+  </main>
+} @else {
+  <div class="app-shell">
+    <aside class="sidebar">
+<div class="brand">
+<span class="brand-icon">T</span>tradebot<span class="version">/ 01</span>
+</div>
+<div class="workspace-label">YOUR WORKSPACE</div>
+<nav aria-label="Main navigation">@for(item of tabs; track item){<button [class.active]="tab() === item" (click)="tab.set(item)">
+<span class="nav-dot">
+</span>{{item}}</button>}</nav>
+<div class="sidebar-bottom">
+<span class="status-dot">
+</span> Private account workspace<p>Live execution disabled</p>
+<button class="text-button" (click)="signOut()">Sign out</button>
+</div>
+</aside>
+    <main class="workspace">
+<header>
+<div>
+<span class="eyebrow">STRATEGY WORKSPACE</span>
+<h1>{{tab()}}</h1>
+</div>
+<div class="header-status">
+<span class="pill" [class.healthy]="streamState() === 'Connected'">{{streamState()}} · workspace updates</span>
+<button (click)="perform(refresh.bind(this))" [disabled]="busy()">Refresh</button>
+</div>
+</header>
+      <div class="notice">
+<strong>Research first. Live trading locked.</strong>
+<span>Historical results are simulated. They do not guarantee future performance.</span>
+</div>
+      @if(error()){<div class="error" role="alert">{{error()}}<button class="text-button" (click)="error.set('')">Dismiss</button>
+</div>}
+      @if (tab() === 'Overview') {
+        <section class="metrics">
+<article class="metric">
+<span>Connected accounts</span>
+<strong>{{accounts().length}}</strong>
+<small>Zerodha & Dhan</small>
+</article>
+<article class="metric">
+<span>Historical datasets</span>
+<strong>{{datasets().length}}</strong>
+<small>Broker-sourced · immutable</small>
+</article>
+<article class="metric">
+<span>Completed research runs</span>
+<strong>{{completed()}}</strong>
+<small>Backtests & parameter studies</small>
+</article>
+<article class="metric">
+<span>Broker position P&L</span>
+<strong [class.negative]="(portfolioTotal() ?? 0) < 0">{{portfolioTotal() === null ? '—' : (portfolioTotal() | currency:'INR')}}</strong>
+<small>{{portfolioTotal() === null ? 'Missing or stale account snapshot' : 'REST snapshot · excludes holdings & fees'}}</small>
+</article>
+</section>
+        <div class="two-column">
+<section class="panel">
+<div class="section-title">
+<h2>Broker accounts</h2>
+<button class="text-button" (click)="tab.set('Accounts')">Manage accounts →</button>
+</div>@for(account of accounts(); track account.id){<div class="account-row">
+<div class="broker-mark">{{account.broker === 'DHAN' ? 'D' : 'Z'}}</div>
+<div>
+<strong>{{account.name}}</strong>
+<small>{{account.broker}} · {{account.clientId}}</small>
+</div>
+<span class="pill" [class.healthy]="account.authenticated">{{account.authenticated ? 'Session ready' : 'Reconnect'}}</span>
+</div>}@empty{<div class="empty">
+<h3>Your workspace starts here</h3>
+<p>Connect a broker account to download market history.</p>
+<button class="primary" (click)="tab.set('Accounts')">Add an account</button>
+</div>}</section>
+<section class="panel">
+<span class="eyebrow">BUILT-IN TEMPLATES</span>
+<h2>From idea to evidence</h2>
+<div class="template-row">
+<strong>EMA crossover</strong>
+<span class="pill healthy">Backtest + optimize</span>
+</div>
+<div class="template-row">
+<strong>Opening range breakout</strong>
+<span class="pill">Backtest</span>
+</div>
+<div class="template-row">
+<strong>Defined-risk options spread</strong>
+<span class="pill amber">Coverage gated</span>
+</div>
+<p class="muted">Options simulation needs the original contract's full history for every leg. Rolling ATM prices are not a substitute.</p>
+</section>
+</div>
+        <section class="panel">
+<div class="section-title">
+<h2>Recent research</h2>
+<button class="text-button" (click)="tab.set('Backtesting')">New backtest →</button>
+</div>
+<ng-container *ngTemplateOutlet="jobTable">
+</ng-container>
+</section>
+        <section class="panel muted">
+<strong>Execution readiness</strong>
+<p>{{readiness()?.reason}}</p>
+</section>
+      }
+      @if (tab() === 'Accounts') {
+        <div class="two-column">
+<section class="panel">
+<h2>Your accounts</h2>@for(account of accounts(); track account.id){<div class="account-row">
+<div class="broker-mark">{{account.broker === 'DHAN' ? 'D' : 'Z'}}</div>
+<div>
+<strong>{{account.name}}</strong>
+<small>{{account.broker}} · {{account.clientId}}</small>
+<small>Expires {{account.tokenExpiresAt ? (account.tokenExpiresAt | date:'medium') : 'Not connected'}}</small>
+</div>
+<span class="pill" [class.healthy]="account.authenticated">{{account.authenticated ? 'Ready' : 'Offline'}}</span>
+</div>}@empty{<p class="muted">No accounts added yet.</p>}<p class="muted">Credentials stay encrypted on the backend. Broker sessions expire daily. An authenticated session does not enable live trading.</p>
+</section>
+        <form class="panel" (ngSubmit)="addAccount()">
+<h2>Add broker account</h2>
+<label>Display name<input name="accountName" [(ngModel)]="accountName" maxlength="100" required placeholder="My primary account">
+</label>
+<div class="form-grid">
+<label>Broker<select name="broker" [(ngModel)]="broker">
+<option>ZERODHA</option>
+<option>DHAN</option>
+</select>
+</label>
+<label>Broker client ID<input name="clientId" [(ngModel)]="clientId" required>
+</label>
+</div>
+<button class="primary" [disabled]="busy()">Add account</button>
+</form>
+</div>
+        <section class="panel">
+<h2>Connect an account</h2>
+<label>Account<select [(ngModel)]="credentialAccount">
+<option value="">Select an account</option>@for(account of accounts(); track account.id){<option [value]="account.id">{{account.name}} / {{account.broker}}</option>}</select>
+</label>
+<div class="two-column">
+<div>
+<h3>Zerodha · official login</h3>
+<label>API key<input [(ngModel)]="apiKey" autocomplete="off">
+</label>
+<label>API secret<input type="password" [(ngModel)]="apiSecret" autocomplete="new-password">
+</label>
+<div class="actions">
+<button [disabled]="busy() || !credentialAccount" (click)="saveKeys()">Save API keys</button>
+<button class="primary" [disabled]="busy() || !credentialAccount" (click)="connectZerodha()">Connect Zerodha</button>
+</div>
+<p class="muted">Register the backend callback path /api/accounts/zerodha-callback with Kite Connect. Use the dashboard's public HTTPS origin through a same-origin proxy.</p>
+</div>
+<div>
+<h3>Dhan · daily access token</h3>
+<label>Access token<input type="password" [(ngModel)]="accessToken" autocomplete="new-password">
+</label>
+<label>Token expiry · your local time<input type="datetime-local" [(ngModel)]="tokenExpiry">
+</label>
+<button class="primary" [disabled]="busy() || !credentialAccount || !tokenExpiry" (click)="connectDhan()">Validate & connect Dhan</button>
+<p class="muted">Generate a token in the official Dhan portal. Do not enter your broker password, PIN or TOTP here.</p>
+</div>
+</div>
+</section>
+      }
+      @if (tab() === 'Positions') {
+<section class="panel">
+<div class="section-title"><div><span class="eyebrow">READ-ONLY BROKER MONITORING</span><h2>Positions across accounts</h2></div><span class="pill">REST polling · 5-second target, not tick streaming</span></div>
+<label>Account filter<select [ngModel]="accountFilter()" (ngModelChange)="accountFilter.set($event)"><option value="">All accounts</option>@for(account of accounts(); track account.id){<option [value]="account.id">{{account.name}}</option>}</select></label>
+<p class="muted">These are broker-reported position P&L values, not cumulative strategy returns or full portfolio P&L. They exclude holdings not present in positions and do not deduct all finalized fees. Snapshot time is the fetch time, not a verified exchange quote timestamp. Any missing/stale account hides the combined total.</p>
+<h3>Selected accounts · position P&L: {{portfolioTotal() === null ? 'Unavailable' : (portfolioTotal() | currency:'INR')}}</h3>
+</section>
+@for(snapshot of filteredPortfolios(); track snapshot.accountId){
+<section class="panel">
+<div class="section-title"><div><h2>{{snapshot.accountName}} · {{snapshot.broker}}</h2><small>Last successful fetch: {{snapshot.fetchedAt ? (snapshot.fetchedAt | date:'medium') : 'Never'}}</small></div><div class="actions"><span class="pill" [class.healthy]="!snapshot.stale">{{snapshot.stale ? 'Stale / unavailable' : 'Recent snapshot'}}</span><button [disabled]="busy()" (click)="refreshPortfolio(snapshot)">Refresh positions</button><button [disabled]="busy()" (click)="monitorAccount(snapshot)">{{snapshot.monitoringEnabled ? 'Pause monitoring' : 'Enable monitoring'}}</button></div></div>
+@if(snapshot.error){<p class="error">{{snapshot.error}}. Cached values, if present, are not current.</p>}
+<div class="table-scroll"><table><thead><tr><th>Instrument</th><th>Product</th><th>Quantity</th><th>Realized</th><th>Unrealized</th><th>Broker P&L</th><th>Attribution</th></tr></thead><tbody>
+@for(position of snapshot.positions; track $index){<tr><td>{{position.symbol}} <small>{{position.segment}}</small></td><td>{{position.product}}</td><td>{{position.quantity}}</td><td>{{position.realized | currency:'INR'}}</td><td>{{position.unrealized | currency:'INR'}}</td><td [class.negative]="position.brokerPnl < 0">{{position.brokerPnl | currency:'INR'}}</td><td><span class="pill">{{position.strategy}}</span></td></tr>}
+@empty{<tr><td colspan="7">{{snapshot.fetchedAt && !snapshot.error ? 'Broker returned no positions.' : 'Connect the broker and refresh to retrieve positions.'}}</td></tr>}
+</tbody></table></div>
+<p class="muted">All imported positions remain Unassigned. Strategy attribution requires the bot's own verified order/fill mappings; it is never inferred from a net broker position.</p>
+</section>
+} @empty {<section class="panel empty"><h3>No accounts yet</h3><button class="primary" (click)="tab.set('Accounts')">Add a broker account</button></section>}
+}
+      @if (tab() === 'Backtesting' || tab() === 'Optimization') {
+        <section class="panel">
+<div class="section-title">
+<div>
+<span class="eyebrow">{{tab() === 'Optimization' ? 'BOUNDED PARAMETER SEARCH' : 'HISTORICAL REPLAY'}}</span>
+<h2>{{tab() === 'Optimization' ? 'Find parameters. Challenge the result.' : 'Test a strategy against history.'}}</h2>
+</div>
+<span class="pill">Simulated execution only</span>
+</div>
+          <div class="form-grid three">
+<label>Historical dataset<select [(ngModel)]="datasetId">
+<option value="">Select a broker dataset</option>@for(dataset of datasets(); track dataset.id){<option [value]="dataset.id">{{dataset.label}} · {{dataset.barCount}} bars</option>}</select>
+</label>
+<label>Strategy<select [(ngModel)]="strategy">
+<option value="EMA_CROSSOVER">EMA crossover · long only</option>
+<option value="OPENING_RANGE_BREAKOUT">Opening range breakout · long only</option>
+<option value="OPTIONS_SPREAD" disabled>Options spread · exact-leg coverage required</option>
+</select>
+</label>
+<label>Starting capital (INR)<input type="number" [(ngModel)]="capital" min="1">
+</label>
+<label>Quantity<input type="number" [(ngModel)]="quantity" min="1">
+</label>
+<label>Verified historical lot size<input type="number" [(ngModel)]="lotSize" min="1">
+</label>
+<label>Opening range (minutes)<input type="number" [(ngModel)]="openingRange" min="1" max="180">
+</label>
+<label>Fast EMA<input type="number" [(ngModel)]="fast" min="1">
+</label>
+<label>Slow EMA<input type="number" [(ngModel)]="slow" min="2">
+</label>
+<label>Stop (%) · 0 disables<input type="number" [(ngModel)]="stop" min="0" step="0.1">
+</label>
+<label>Target (%) · 0 disables<input type="number" [(ngModel)]="target" min="0" step="0.1">
+</label>
+<label>Adverse slippage (bps)<input type="number" [(ngModel)]="slippage" min="0">
+</label>
+<label>Estimated charges (bps / side)<input type="number" [(ngModel)]="charge" min="0">
+</label>
+<label>Fixed estimated charge / order<input type="number" [(ngModel)]="fixedCharge" min="0">
+</label>
+</div>
+          <p class="muted">Assumptions: next-bar execution, cash-funded long positions, conservative stop-first handling, final-close liquidation. Cost fields are estimates, not a broker tax calculator. Do not use unadjusted history across corporate actions.</p>
+          @if(tab() === 'Optimization') {<div class="divider">
+</div>
+<div class="form-grid three">
+<label>Fast EMA candidates<input [(ngModel)]="fastPeriods" placeholder="5,9,12">
+</label>
+<label>Slow EMA candidates<input [(ngModel)]="slowPeriods" placeholder="21,30">
+</label>
+<label>Search method<select [(ngModel)]="search">
+<option>GRID</option>
+<option>RANDOM</option>
+</select>
+</label>
+<label>Maximum trials (1–100)<input type="number" [(ngModel)]="trials" min="1" max="100">
+</label>
+<label>Random seed<input type="number" [(ngModel)]="seed">
+</label>
+<label>Time budget (seconds)<input type="number" [(ngModel)]="maxSeconds" min="1" max="300">
+</label>
+<label>Training end (exclusive bar index)<input type="number" [(ngModel)]="trainEnd" min="2">
+</label>
+<label>Validation end (exclusive bar index)<input type="number" [(ngModel)]="validationEnd" min="4">
+</label>
+<label>Embargo bars (≥ largest slow EMA)<input type="number" [(ngModel)]="embargo" min="1">
+</label>
+<label>Minimum trades / selection window<input type="number" [(ngModel)]="minimumTrades" min="1">
+</label>
+</div>
+<label class="checkbox"><input type="checkbox" [(ngModel)]="walkForward">Use rolling walk-forward validation</label>
+@if(walkForward){<div class="form-grid"><label>Non-overlapping test bars per fold<input type="number" [(ngModel)]="testBars" min="2" max="10000"></label><label>Number of folds<input type="number" [(ngModel)]="foldCount" min="2" max="10"></label></div>}
+<p class="muted">The remainder after the second embargo is untouched holdout data for a single split. Walk-forward mode rolls preceding selection windows by the test length; only disjoint test segments are combined. Each window starts flat with its own warm-up. Total trials across folds cannot exceed 100.</p>}
+          <button class="primary" [disabled]="busy() || !datasetId || (tab() === 'Optimization' && strategy !== 'EMA_CROSSOVER')" (click)="run(tab() === 'Optimization')">{{busy() ? 'Working…' : tab() === 'Optimization' ? 'Start optimization' : 'Run backtest'}}</button>
+        </section>
+        @if(selectedJob(); as job){<section class="panel">
+<div class="section-title">
+<div>
+<span class="eyebrow">RESEARCH RESULT / {{job.id.slice(0,8)}}</span>
+<h2>{{job.kind !== 'BACKTEST' ? 'Optimization study' : 'Backtest report'}}</h2>
+</div>
+<span class="pill">{{job.status}}</span>
+</div>@if(job.errorMessage){<p class="error">{{job.errorMessage}}</p>}@if(job.status === 'QUEUED' || job.status === 'RUNNING'){<p>Research is {{job.status.toLowerCase()}}. This page updates automatically.</p>
+<button (click)="cancel(job)" [disabled]="job.cancelRequested">{{job.cancelRequested ? 'Cancellation requested' : 'Cancel run'}}</button>}
+          @if(study(); as result){<p>{{result.objective}}</p>
+<div class="table-scroll">
+<table>
+<thead>
+<tr>
+<th>Fast / slow</th>
+<th>Training P&L</th>
+<th>Validation P&L</th>
+<th>Validation trades</th>
+<th>Eligible</th>
+</tr>
+</thead>
+<tbody>@for(candidate of result.candidates; track $index){<tr [class.selected-row]="candidate.fast === result.selected?.fast && candidate.slow === result.selected?.slow">
+<td>{{candidate.fast}} / {{candidate.slow}}</td>
+<td>{{candidate.trainingPnl | currency:'INR'}}</td>
+<td>{{candidate.validationPnl | currency:'INR'}}</td>
+<td>{{candidate.validationTrades}}</td>
+<td>{{candidate.eligible ? 'Yes' : 'No'}}</td>
+</tr>}</tbody>
+</table>
+</div>
+<p class="muted">{{result.warning}}</p>
+@if(result.folds?.length){
+<h3>Walk-forward · out-of-sample folds</h3>
+<table><thead><tr><th>Fold</th><th>Test window</th><th>Selected EMA</th><th>Test P&L</th></tr></thead><tbody>
+@for(fold of result.folds; track fold.number){<tr><td>{{fold.number}}</td><td>{{fold.testStart | date:'short'}} — {{fold.testEnd | date:'short'}}</td><td>{{fold.study.selected?.fast}} / {{fold.study.selected?.slow}}</td><td>{{fold.study.holdout?.netPnl | currency:'INR'}}</td></tr>}
+</tbody></table>
+} @else if(!result.selected){<p class="error">No candidate met the minimum trade requirements. No holdout ranking or live deployment was performed.</p>}
+@else{<h3>Untouched holdout · selected EMA {{result.selected.fast}} / {{result.selected.slow}}</h3>}
+}
+          @if(report(); as result){<div class="metrics report-metrics">
+<article class="metric">
+<span>Net simulated P&L</span>
+<strong [class.negative]="result.netPnl < 0">{{result.netPnl | currency:'INR'}}</strong>
+</article>
+<article class="metric">
+<span>Maximum drawdown</span>
+<strong>{{result.maxDrawdown | percent:'1.1-2'}}</strong>
+</article>
+<article class="metric">
+<span>Trades / win rate</span>
+<strong>{{result.tradeCount}} / {{result.winRate === null ? 'N/A' : (result.winRate | percent:'1.0-1')}}</strong>
+</article>
+<article class="metric">
+<span>Profit factor</span>
+<strong>{{result.profitFactor === null ? 'N/A' : (result.profitFactor | number:'1.2-2')}}</strong>
+</article>
+</div>
+<div class="chart-title">
+<h3>Simulated equity · large histories sampled for display</h3>
+<span>Ending {{result.endingEquity | currency:'INR'}}</span>
+</div>
+<svg class="equity-chart" viewBox="0 0 1000 210" role="img" aria-label="Simulated equity curve">
+<line x1="20" y1="180" x2="980" y2="180" stroke="currentColor" opacity=".15"/>
+<polyline [attr.points]="chart()" fill="none" stroke="var(--accent)" stroke-width="3" vector-effect="non-scaling-stroke"/>
+</svg>
+<details>
+<summary>Execution assumptions</summary>
+<ul>@for(assumption of result.assumptions; track assumption){<li>{{assumption}}</li>}</ul>
+</details>
+<div class="table-scroll">
+<table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Exit</th>
+<th>Entry / exit price</th>
+<th>Qty</th>
+<th>Charges</th>
+<th>Net P&L</th>
+<th>Exit reason</th>
+</tr>
+</thead>
+<tbody>@for(trade of result.trades; track $index){<tr>
+<td>{{trade.entryTime | date:'short'}}</td>
+<td>{{trade.exitTime | date:'short'}}</td>
+<td>{{trade.entryPrice | number:'1.2-2'}} / {{trade.exitPrice | number:'1.2-2'}}</td>
+<td>{{trade.quantity}}</td>
+<td>{{trade.charges | currency:'INR'}}</td>
+<td [class.negative]="trade.netPnl < 0">{{trade.netPnl | currency:'INR'}}</td>
+<td>{{trade.reason}}</td>
+</tr>}@empty{<tr>
+<td colspan="7">No trades under these rules and available capital.</td>
+</tr>}</tbody>
+</table>
+</div>}
+          <details>
+<summary>Reproducibility manifest</summary>
+<pre>{{job.requestJson}}</pre>
+</details>
+</section>}
+        <section class="panel">
+<h2>Saved research runs</h2>
+<ng-container *ngTemplateOutlet="jobTable">
+</ng-container>
+</section>
+@if(comparisons().length){<section class="panel"><div class="section-title"><h2>Compare saved backtests</h2><button (click)="comparisons.set([])">Clear comparison</button></div><p class="muted">Compare assumptions and manifests before interpreting results. Different datasets, time periods, initial capital or costs are not directly comparable. These results are never added to live P&L.</p><div class="table-scroll"><table><thead><tr><th>Run</th><th>Dataset</th><th>Net P&L</th><th>Ending equity</th><th>Drawdown</th><th>Trades</th><th>Win rate</th></tr></thead><tbody>@for(item of comparisons(); track item.job.id){<tr><td>{{item.job.id.slice(0,8)}}</td><td>{{item.job.datasetId.slice(0,8)}}</td><td>{{item.result.netPnl | currency:'INR'}}</td><td>{{item.result.endingEquity | currency:'INR'}}</td><td>{{item.result.maxDrawdown | percent:'1.1-2'}}</td><td>{{item.result.tradeCount}}</td><td>{{item.result.winRate === null ? 'N/A' : (item.result.winRate | percent:'1.0-1')}}</td></tr>}</tbody></table></div></section>}
+        <details class="panel">
+<summary>Download broker history</summary>
+<p class="muted">Cash equities only in this milestone. Completed days, maximum 366 days. Downloads can take time; broker credentials and data subscription must be active.</p>
+<div class="form-grid three">
+<label>Account<select [(ngModel)]="historyAccount">
+<option value="">Select account</option>@for(account of accounts(); track account.id){<option [value]="account.id">{{account.name}}</option>}</select>
+</label>
+<label>Dataset label<input [(ngModel)]="historyLabel">
+</label>
+<label>Broker instrument/security ID<input [(ngModel)]="instrumentId">
+</label>
+<label>Segment<select [(ngModel)]="segment">
+<option>NSE</option>
+<option>BSE</option>
+<option>NSE_EQ</option>
+<option>BSE_EQ</option>
+</select>
+</label>
+<label>Interval (minutes)<select [(ngModel)]="interval">@for(value of [1,3,5,10,15,30,60]; track value){<option [ngValue]="value">{{value}}</option>}</select>
+</label>
+<label>From<input type="date" [(ngModel)]="from">
+</label>
+<label>Through<input type="date" [(ngModel)]="to">
+</label>
+</div>
+<label class="checkbox">
+<input type="checkbox" [(ngModel)]="verified">I verified this instrument, historical lot size and requested coverage.</label>
+<label class="checkbox">
+<input type="checkbox" [(ngModel)]="unadjusted">I accept unadjusted prices and have excluded corporate-action discontinuities.</label>
+<button [disabled]="busy() || !verified || !unadjusted || !historyAccount" (click)="download()">Download & validate</button>
+</details>
+      }
+      @if(tab() === 'Alerts'){<section class="panel">
+<div class="section-title">
+<h2>Workspace alerts</h2>
+<button (click)="enableNotifications()">Enable browser notifications</button>
+</div>
+<div class="actions"><span class="pill healthy">Dashboard enabled</span><span class="pill" [class.healthy]="channels()?.telegram">Telegram {{channels()?.telegram ? 'enabled' : 'not configured'}}</span><span class="pill" [class.healthy]="channels()?.email">Email {{channels()?.email ? 'enabled' : 'not configured'}}</span></div>
+<p class="muted">{{channels()?.semantics}}</p>
+@if(deliveries().length){<details><summary>External delivery status</summary><div class="table-scroll"><table><thead><tr><th>Channel</th><th>Status</th><th>Attempts</th><th>Details</th></tr></thead><tbody>@for(delivery of deliveries(); track delivery.id){<tr><td>{{delivery.channel}}</td><td>{{delivery.status}}</td><td>{{delivery.attempts}}</td><td>{{delivery.lastError ?? '—'}}</td></tr>}</tbody></table></div></details>}
+@for(alert of alerts(); track alert.id){<article class="alert-row">
+<span class="pill">{{alert.severity}}</span>
+<div>
+<strong>{{alert.title}}</strong>
+<p>{{alert.detail}}</p>
+<small>{{alert.createdAt | date:'medium'}}</small>
+</div>
+</article>}@empty{<div class="empty">
+<h3>All quiet</h3>
+<p>Research completion and failure events will appear here.</p>
+</div>}</section>}
+      <footer>Private research workspace · INR · Browser times shown in your local timezone · Not investment advice</footer>
+    </main>
+  </div>
+}
+<ng-template #jobTable>
+<div class="table-scroll">
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Type</th>
+<th>Created</th>
+<th>Status</th>
+<th>Compare</th>
+<th></th>
+</tr>
+</thead>
+<tbody>@for(job of jobs(); track job.id){<tr>
+<td class="mono">{{job.id.slice(0,8)}}</td>
+<td>{{job.kind}}</td>
+<td>{{job.createdAt | date:'short'}}</td>
+<td>
+<span class="pill" [class.healthy]="job.status === 'COMPLETED'">{{job.status}}</span>
+</td>
+<td>@if(job.kind === 'BACKTEST' && job.status === 'COMPLETED'){<label class="checkbox"><input type="checkbox" [checked]="isCompared(job.id)" [disabled]="busy()" (change)="compare(job)">Compare</label>}</td>
+<td>
+<button class="text-button" (click)="showJob(job)">View report →</button>
+</td>
+</tr>}@empty{<tr>
+<td colspan="6" class="muted">No research runs yet. Download a broker dataset and run your first backtest.</td>
+</tr>}</tbody>
+</table>
+</div>
+</ng-template>

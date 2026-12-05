@@ -13,6 +13,7 @@ Source review: 2026-12-05. This is a repository-local wiki, not a published host
 
 | Page | Contents |
 | --- | --- |
+| [Application functionality (HTML)](functionality.html) | User journeys, screens, feature inputs/results, prerequisites and implementation boundaries |
 | [Architecture](architecture.md) | Application inventory, process boundaries, persistence and data flows |
 | [Visual architecture (HTML)](../architecture-diagram/index.html) | Offline system overview and workflows; CDN-powered interactive diagrams, themes and zoom |
 | [Backend and API](backend.md) | Services, route groups and security boundaries |
@@ -20,6 +21,7 @@ Source review: 2026-12-05. This is a repository-local wiki, not a published host
 | [Research](research.md) | Historical datasets, backtests, optimization and queue behavior |
 | [Execution and risk](execution.md) | Intent lifecycle, paper/live distinctions and known limitations |
 | [Operations](operations.md) | Local setup, migrations, workers and troubleshooting |
+| [Startup guide (HTML)](startup.html) | Readable offline Windows startup checklist, commands, environment settings and optional workers |
 | [Database support](database.md) | PostgreSQL requirement, local hosting options, SQLite test boundaries and future-port considerations |
 | [Verification and gaps](verification.md) | Test map, commands and unresolved integration/documentation gaps |
 

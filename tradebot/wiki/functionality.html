@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tradebot application functionality: screens, user journeys, broker connections, historical datasets, backtesting, optimization, monitoring, alerts and execution boundaries.">
+  <title>Tradebot | Application functionality</title>
+  <style>
+    :root { color-scheme:light; --bg:#f3f6fb; --surface:#fff; --text:#17283e; --muted:#506078; --border:#c5d0df; --accent:#155db5; --warning:#fff5df; --warning-line:#9b610b; --success:#146536; --hero:#101e34; }
+    :root:has(#theme:checked) { color-scheme:dark; --bg:#0d1522; --surface:#172338; --text:#e8eef8; --muted:#b6c5db; --border:#42556f; --accent:#91bfff; --warning:#322b1e; --warning-line:#e8b45c; --success:#8de0aa; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; scroll-padding-top:20px; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif; overflow-wrap:anywhere; }
+    a { color:var(--accent); text-underline-offset:4px; overflow-wrap:anywhere; }
+    :focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
+    .skip { position:absolute; top:-90px; left:16px; padding:10px; background:var(--surface); }
+    .skip:focus { top:8px; z-index:2; }
+    header { padding:28px max(5vw,20px) 0; background:var(--hero); color:#f2f6ff; }
+    .top { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:20px; }
+    .brand { color:#d9e8ff; font-size:.78rem; font-weight:800; letter-spacing:.13em; text-decoration:none; }
+    .theme { display:flex; align-items:center; gap:8px; color:#d0def2; font-size:.9rem; }
+    input { width:18px; height:18px; accent-color:#4186dd; }
+    .eyebrow { margin:44px 0 10px; color:#99bfff; font-size:.73rem; font-weight:800; letter-spacing:.16em; }
+    h1,h2,h3 { overflow-wrap:anywhere; }
+    h1 { margin:0; max-width:950px; font-size:clamp(2.2rem,5vw,4.2rem); line-height:1.1; letter-spacing:-.045em; }
+    .lead { max-width:850px; margin:22px 0 30px; color:#c5d4e8; font-size:1.08rem; }
+    nav { display:flex; flex-wrap:wrap; gap:12px 25px; border-top:1px solid #354963; padding:18px 0; }
+    nav a { color:#e0eafa; font-size:.86rem; text-decoration:none; }
+    nav a:hover { text-decoration:underline; }
+    main { max-width:1240px; padding:30px 24px 50px; margin:auto; }
+    section { margin:36px 0; }
+    .panel { padding:28px; border:1px solid var(--border); background:var(--surface); border-radius:16px; min-width:0; }
+    h2 { margin:0 0 18px; font-size:clamp(1.45rem,2.8vw,2rem); line-height:1.25; letter-spacing:-.025em; }
+    h3 { margin:22px 0 10px; font-size:1.06rem; }
+    p { margin:0 0 14px; }
+    ul,ol { padding-left:23px; margin:12px 0; }
+    li { margin:7px 0; }
+    .notice { border:1px solid var(--warning-line); border-left:4px solid var(--warning-line); background:var(--warning); padding:17px 20px; border-radius:9px; margin:20px 0; font-size:.92rem; }
+    .caption { color:var(--muted); font-size:.86rem; }
+    .cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px; }
+    .card { padding:20px; border:1px solid var(--border); border-radius:12px; background:var(--surface); min-width:0; }
+    .card h3 { margin-top:0; }
+    .card p:last-child { margin-bottom:0; }
+    .label { color:var(--accent); font-weight:800; font-size:.72rem; letter-spacing:.08em; margin-bottom:10px; }
+    .status { display:inline-block; padding:3px 8px; border:1px solid currentColor; border-radius:5px; font-size:.72rem; font-weight:700; line-height:1.5; }
+    .implemented { color:var(--success); }
+    .limited { color:var(--warning-line); }
+    .unavailable { color:var(--muted); }
+    .table-wrap { overflow-x:auto; margin:20px 0; }
+    table { border-collapse:collapse; width:100%; text-align:left; font-size:.88rem; }
+    caption { text-align:left; font-weight:700; margin-bottom:10px; }
+    th,td { border-bottom:1px solid var(--border); padding:12px 13px; vertical-align:top; }
+    th { background:var(--bg); }
+    code { font:.87em/1.65 Consolas,"Cascadia Code",monospace; color:var(--accent); overflow-wrap:anywhere; }
+    .flow { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:18px 0; }
+    .flow span { padding:7px 12px; border:1px solid var(--border); border-radius:7px; background:var(--bg); font-size:.82rem; }
+    .sources { display:flex; flex-wrap:wrap; gap:10px 22px; border-top:1px solid var(--border); padding-top:18px; margin-top:22px; font-size:.82rem; }
+    footer { display:flex; justify-content:space-between; flex-wrap:wrap; gap:15px; padding:24px max(5vw,20px); border-top:1px solid var(--border); color:var(--muted); font-size:.78rem; }
+    @media(max-width:800px) { .cards { grid-template-columns:1fr; } main { padding:22px 14px; } .panel { padding:22px 17px; } th,td { padding:10px; } .eyebrow { margin-top:30px; } }
+    @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+    @media print { :root,:root:has(#theme:checked) { color-scheme:light; --bg:#fff; --surface:#fff; --text:#111; --muted:#333; --border:#aaa; --accent:#164b85; --warning:#fff; --warning-line:#755010; --success:#174b2c; } body { font-size:10pt; } header { background:#fff; color:#111; padding:0; } .brand,.lead,.eyebrow { color:#333; } h1 { font-size:28pt; } nav,.theme,.skip { display:none; } main { padding:0; } .panel { padding:18px; } .cards { grid-template-columns:1fr; } .card { break-inside:avoid; } .table-wrap { overflow:visible; } tr { break-inside:avoid; } footer { padding:15px 0; } }
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to functionality guide</a>
+<header>
+  <div class="top"><a class="brand" href="README.md">TRADEBOT / FUNCTIONAL GUIDE</a><label class="theme"><input id="theme" type="checkbox"> Dark theme</label></div>
+  <p class="eyebrow">APPLICATION FUNCTIONALITY · SOURCE-REVIEWED REFERENCE</p>
+  <h1>What the application does.<br>How the workflows fit together.</h1>
+  <p class="lead">A private workspace for connecting Zerodha and Dhan accounts, researching cash-equity strategies, and monitoring broker positions. This guide explains the screens, inputs, results, dependencies and limits of the current implementation.</p>
+  <nav aria-label="Functionality sections"><a href="#scope">Scope</a><a href="#screens">Screens</a><a href="#journeys">User journeys</a><a href="#access">Access</a><a href="#accounts">Accounts</a><a href="#history">History</a><a href="#backtesting">Backtesting</a><a href="#optimization">Optimization</a><a href="#reports">Reports &amp; jobs</a><a href="#monitoring">Monitoring</a><a href="#alerts">Alerts</a><a href="#execution">Execution boundary</a><a href="#limitations">Limitations</a></nav>
+</header>
+<main id="main">
+  <aside class="notice"><strong>Implemented does not mean production-verified.</strong> The dashboard focuses on research and read-only monitoring. Execution APIs and a worker exist, but default to inert and have substantial safeguards still missing. Research never places orders. This page neither launches the app nor authorizes broker activity.</aside>
+
+  <section id="scope" aria-labelledby="scope-title">
+    <h2 id="scope-title">01 / Purpose, users and feature status</h2>
+    <p>The intended user is the configured workspace owner. Multiple broker accounts can be registered in that owner's workspace; this is not a documented multi-user, role-based or tenant-isolated product. The current stack is Angular + Python/FastAPI + PostgreSQL. Java/Maven were removed; SQLite remains test-only.</p>
+    <div class="cards"><article class="card"><p class="label">RESEARCH</p><h3>Test an idea before trading</h3><p>Download broker history, replay long-only equity templates, compare simulated results, and evaluate EMA parameters without deploying a strategy.</p></article><article class="card"><p class="label">VISIBILITY</p><h3>Observe connected accounts</h3><p>Inspect broker session status, opted-in position snapshots, research progress and event-delivery status in one dashboard.</p></article><article class="card"><p class="label">BOUNDARIES</p><h3>Keep simulation separate</h3><p>Simulated P&amp;L is not live account performance. A successful broker login, completed study or UI banner does not establish safe LIVE execution.</p></article></div>
+    <p class="caption">Status labels below describe code availability, not acceptance-test sign-off. Source review: <time datetime="2026-12-05">5 December 2026</time>.</p>
+    <div class="table-wrap"><table><caption>Capability summary</caption><thead><tr><th scope="col">Capability</th><th scope="col">Availability</th><th scope="col">Important boundary</th></tr></thead><tbody>
+      <tr><td>Owner login, accounts, datasets, research reports</td><td><span class="status implemented">Implemented in UI/API</span></td><td>Real broker sessions, entitlements and browser behavior need integration validation.</td></tr>
+      <tr><td>EMA and opening-range backtests; EMA parameter studies</td><td><span class="status implemented">Simulated research</span></td><td>Long-only cash equity; no strategy-to-live deployment.</td></tr>
+      <tr><td>Position monitoring and external alerts</td><td><span class="status limited">Configuration-dependent</span></td><td>Separate workers, broker/provider credentials and explicit opt-in/configuration.</td></tr>
+      <tr><td>PAPER/LIVE execution intents, fills and reconciliation</td><td><span class="status limited">Backend only / restricted</span></td><td>No complete order-management UI; default disabled; placement-time risk gap remains.</td></tr>
+      <tr><td>Options spreads, tick streaming, broker cancellation, full strategy P&amp;L</td><td><span class="status unavailable">Not available / incomplete</span></td><td>Do not treat placeholders or pure calculation helpers as complete product features.</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section class="panel" id="screens" aria-labelledby="screens-title">
+    <h2 id="screens-title">02 / Dashboard screen map</h2>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Screen</th><th scope="col">What the owner can do</th><th scope="col">What is displayed</th></tr></thead><tbody>
+      <tr><td>Sign in</td><td>Authenticate with the configured owner username and original password.</td><td>Login progress and sanitized failure feedback.</td></tr>
+      <tr><td>Overview</td><td>Refresh the workspace, navigate to accounts or new research, open saved runs.</td><td>Account/dataset/run counts, broker position P&amp;L when known, account sessions and strategy templates.</td></tr>
+      <tr><td>Accounts</td><td>Add Zerodha/Dhan identities; save Zerodha API keys and initiate official login; validate a Dhan access token and expiry.</td><td>Account identity, broker, session readiness and token expiry.</td></tr>
+      <tr><td>Positions</td><td>Filter accounts, request a position refresh, enable or pause monitoring.</td><td>Snapshot time, staleness/errors, quantities, realized/unrealized values and Unassigned attribution.</td></tr>
+      <tr><td>Backtesting</td><td>Download history, configure a simulation, submit/cancel work, open reports and compare completed backtests.</td><td>Trade details, equity curve, assumptions, manifests and saved-job states.</td></tr>
+      <tr><td>Optimization</td><td>Configure bounded EMA grid/random search or rolling walk-forward evaluation.</td><td>Candidate results, eligibility, selected parameters, untouched holdout or fold results.</td></tr>
+      <tr><td>Alerts</td><td>Read workspace events and request browser notification permission.</td><td>Severity/title/detail/time, provider configuration status and delivery attempts/errors.</td></tr>
+    </tbody></table></div>
+    <p class="caption">The Overview card labelled “Connected accounts” counts registered account records, not only authenticated broker sessions. Inspect each account's actual session status. There is no separate execution-management tab.</p>
+  </section>
+
+  <section id="journeys" aria-labelledby="journeys-title">
+    <h2 id="journeys-title">03 / Main user journeys</h2>
+    <div class="cards"><article class="card"><h3>Connect and research</h3><ol><li>Start PostgreSQL, API and dashboard; sign in.</li><li>Add and connect an account with history access.</li><li>Download and validate a completed-day equity dataset.</li><li>Choose EMA crossover or opening-range breakout and configure costs/sizing.</li><li>Submit a run with the research worker running.</li><li>Inspect report assumptions, trades and simulated equity.</li></ol></article><article class="card"><h3>Evaluate EMA parameters</h3><ol><li>Select a validated dataset and EMA base configuration.</li><li>Define candidate periods, search budget and chronological windows.</li><li>Set embargo and minimum-trade criteria.</li><li>Run single-split optimization or rolling walk-forward.</li><li>Inspect candidate eligibility and holdout/fold outcomes.</li><li>Compare assumptions; do not promote the winner automatically.</li></ol></article><article class="card"><h3>Monitor and review events</h3><ol><li>Connect the intended broker accounts.</li><li>Open Positions; refresh or explicitly enable monitoring.</li><li>Run the monitor worker for continued polling.</li><li>Review staleness and individual account errors before totals.</li><li>Open Alerts for research/events and delivery status.</li><li>Configure external channels only with explicit operator approval.</li></ol></article></div>
+    <p>For actual startup and initial database instructions, use the <a href="startup.html">HTML startup guide</a>. This functionality document is not an installation script.</p>
+  </section>
+
+  <section class="panel" id="access" aria-labelledby="access-title">
+    <h2 id="access-title">04 / Workspace access and refresh</h2>
+    <p class="label">FR-01 · AUTHENTICATION AND SESSION LIFECYCLE</p>
+    <ul><li><strong>Input:</strong> the configured owner username and the original password corresponding to its BCrypt hash. No signup, user-management or password-reset screen is provided.</li><li><strong>Behavior:</strong> the browser establishes a session and uses its server-issued CSRF token for writes, including login. API calls use same-origin cookies.</li><li><strong>Session:</strong> current web sessions have a fixed thirty-minute lifetime. Logout clears client state and closes the workspace event stream; expired/unauthorized sessions require signing in again.</li><li><strong>Refresh:</strong> a manual Refresh button reloads workspace data. Server-sent events carry revision notifications so the client can coalesce refreshes. The Connected/Reconnecting indicator refers to workspace updates, not broker authentication or market-data connectivity.</li><li><strong>Security:</strong> stored broker secrets are encrypted on the backend. Use HTTPS and secure cookies for deployment; local HTTP requires a deliberate trusted-development setting. Never paste broker passwords, PINs or TOTP values into this application.</li></ul>
+    <p class="caption">SSE is dashboard invalidation, not a market tick feed. API documentation is owner-protected; health connectivity alone is not application or trading readiness.</p>
+  </section>
+
+  <section class="panel" id="accounts" aria-labelledby="accounts-title">
+    <h2 id="accounts-title">05 / Broker account connections</h2>
+    <p class="label">FR-02 · ACCOUNT IDENTITY AND AUTHENTICATION</p>
+    <p><strong>Create an identity:</strong> in Accounts, enter a display name, choose ZERODHA or DHAN, and enter the broker client ID. Saving the identity is not authentication and does not activate trading.</p>
+    <div class="cards"><article class="card"><h3>Zerodha</h3><ol><li>Select the registered account.</li><li>Save the API key and secret privately.</li><li>Choose Connect Zerodha and complete the official broker login.</li><li>Return to the dashboard and refresh account status.</li></ol><p>The backend callback path must be registered with Kite Connect and reachable through the intended same-origin HTTPS deployment. Broker state is session-bound and single-use.</p></article><article class="card"><h3>Dhan</h3><ol><li>Generate an access token through the official broker portal.</li><li>Select the matching account.</li><li>Enter the token and expiry using your local time.</li><li>Choose Validate &amp; connect Dhan.</li></ol><p>The backend validates token/account ownership. Do not enter broker login passwords, PINs or TOTP codes.</p></article><article class="card"><h3>Result and lifecycle</h3><p>The account list displays readiness and expiry, not secret values. Reconnect when credentials expire or validation fails.</p><p>Authentication does not grant history entitlements or enable live trading. Zerodha credentials conservatively expire at the next 06:00 Asia/Kolkata reset; real provider semantics remain an integration gate.</p></article></div>
+    <p class="caption">Provider authentication/callbacks can contact real services and require valid operator-controlled credentials. This guide does not initiate a connection.</p>
+  </section>
+
+  <section class="panel" id="history" aria-labelledby="history-title">
+    <h2 id="history-title">06 / Historical datasets</h2>
+    <p class="label">FR-03 · DOWNLOAD, VALIDATE AND SAVE BROKER HISTORY</p>
+    <p><strong>Location:</strong> expand Download broker history on Backtesting or Optimization. Historical downloads are broker-sourced; there is no documented general CSV-import workflow.</p>
+    <ul><li><strong>Inputs:</strong> account, dataset label, broker instrument/security ID, segment, interval, completed date range, and verified historical lot size. Supported intervals are 1, 3, 5, 10, 15, 30 and 60 minutes.</li><li><strong>Required acknowledgement:</strong> verify instrument/lot/coverage metadata and accept unadjusted prices after excluding corporate-action discontinuities. These acknowledgements are not automatic metadata verification.</li><li><strong>Validation:</strong> cash equities only, ordered completed-day dates ending no later than yesterday in Asia/Kolkata, with date span at most 366 days. Invalid OHLC, malformed or irregular/missing intraday bars are rejected rather than repaired into tradable bars.</li><li><strong>Output:</strong> an immutable dataset with metadata/checksum and bar count, available for later research selection.</li><li><strong>Dependencies:</strong> active broker credentials, instrument identity and historical-data subscription/entitlements. Downloads may take time and are not research-worker jobs.</li></ul>
+    <aside class="notice"><strong>Data limits:</strong> holiday completeness, corporate-action adjustment and point-in-time instrument metadata are not certified. Do not substitute rolling ATM prices for fixed option-contract history. Exact-leg options spreads remain blocked.</aside>
+  </section>
+
+  <section class="panel" id="backtesting" aria-labelledby="backtesting-title">
+    <h2 id="backtesting-title">07 / Strategy backtesting</h2>
+    <p class="label">FR-04 · CASH-FUNDED, LONG-ONLY HISTORICAL SIMULATION</p>
+    <p><strong>Inputs:</strong> saved dataset, strategy, starting INR capital, quantity, historical lot size, fast/slow EMA periods or opening-range duration, optional simulated stop/target, adverse slippage and estimated variable/fixed charges.</p>
+    <ul><li><strong>Strategies:</strong> single-instrument cash-equity EMA crossover and opening-range breakout. EMA requires fast period &lt; slow period. Opening-range duration must align to the dataset interval.</li><li><strong>Sizing:</strong> positive capital/quantity, whole historical lots and a run lot size matching the dataset metadata. The simulator does not silently round the requested quantity.</li><li><strong>Execution assumptions:</strong> next-bar execution, cash-funded long positions, conservative stop-first handling and final-close liquidation. Simulated stop/target logic is not a live broker stop-order feature.</li><li><strong>Action:</strong> Run backtest validates the request and saves a queued manifest. A separate research worker performs CPU simulation; the API does not run it inline.</li><li><strong>Output:</strong> a completed report or explicit job failure/cancellation. A completed run may contain no trades if rules or available capital prevent entries.</li></ul>
+    <p>Charges/slippage are estimates, not a broker tax calculator. Research results never place orders or become live account P&amp;L.</p>
+  </section>
+
+  <section class="panel" id="optimization" aria-labelledby="optimization-title">
+    <h2 id="optimization-title">08 / Optimization and walk-forward studies</h2>
+    <p class="label">FR-05 · BOUNDED EMA PARAMETER SELECTION</p>
+    <p><strong>Location:</strong> Optimization. Parameter search supports EMA crossover only; opening-range optimization and options optimization are not available.</p>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Study mode</th><th scope="col">Inputs and behavior</th><th scope="col">Results and constraints</th></tr></thead><tbody>
+      <tr><td>Single split</td><td>Fast/slow candidate lists, GRID or RANDOM, seed, trial/time budget, chronological training/validation boundaries, embargo and minimum trades.</td><td>Training/validation candidate P&amp;L, validation trade count, eligibility and selected EMA; separate untouched holdout for the selected candidate. Holdout is not used to rank candidates.</td></tr>
+      <tr><td>Rolling walk-forward</td><td>Enable rolling mode and supply test bars and fold count. Selection uses preceding windows with isolated warm-up; test segments do not overlap.</td><td>Fold windows, selected parameters and out-of-sample results. Selection is repeated per fold, not chosen using future test outcomes.</td></tr>
+    </tbody></table></div>
+    <ul><li>At most 100 trials for a single study; walk-forward permits 2–10 folds and at most 100 trials across all folds.</li><li>Configured study budget is 1–300 seconds. Embargo must cover the largest candidate slow EMA lookback.</li><li>No eligible candidate is a valid explicit outcome, not permission to rank holdout results until something wins.</li><li>Saved engine/strategy versions support reproducibility. Python random seeds do not promise the same sequences as historical Java research.</li></ul>
+    <aside class="notice"><strong>No automatic promotion:</strong> a successful study never deploys a strategy, enables an account or submits orders. Performance outside the sampled history remains unknown.</aside>
+  </section>
+
+  <section class="panel" id="reports" aria-labelledby="reports-title">
+    <h2 id="reports-title">09 / Research jobs, reports and comparisons</h2>
+    <p class="label">FR-06 · DURABLE LIFECYCLE AND EXPLICIT REPORT RETRIEVAL</p>
+    <div class="flow" aria-label="Research success path"><span>Validated submission</span><span>QUEUED</span><span>RUNNING</span><span>COMPLETED</span></div>
+    <ul><li><strong>Capacity:</strong> submissions are rejected while nine jobs are QUEUED/RUNNING. Lists show at most 100 recent summaries; full result histories load when opening an individual report.</li><li><strong>Cancellation:</strong> Cancel run sets a persisted cancellation request for queued/running work; it is cooperative, not instant process termination.</li><li><strong>Other outcomes:</strong> FAILED and CANCELLED are explicit states. Old RUNNING jobs become INTERRUPTED after the worker's ten-minute expiry check rather than replaying automatically. The outer research-worker budget is five minutes.</li><li><strong>Report:</strong> net simulated P&amp;L, ending equity, maximum drawdown, trade count/win rate, profit factor, equity curve and trade entry/exit details. Unavailable ratios appear as N/A; large equity histories are sampled for display.</li><li><strong>Manifest:</strong> saved dataset metadata, submitted configuration, engine/strategy versions and calendar caveat. Completed legacy reports remain readable; unavailable queued engine versions fail instead of silently rerunning on a different engine.</li><li><strong>Comparison:</strong> use Compare on completed BACKTEST rows to view saved results side by side, then Clear comparison as needed. This is a browser comparison view, not a documented export facility or a portfolio-combination engine.</li></ul>
+    <p>Compare datasets, periods, starting capital and cost assumptions before comparing P&amp;L. The dashboard's automatic refresh is not proof that a worker is healthy; a job can remain QUEUED while its worker is stopped.</p>
+  </section>
+
+  <section class="panel" id="monitoring" aria-labelledby="monitoring-title">
+    <h2 id="monitoring-title">10 / Read-only position monitoring</h2>
+    <p class="label">FR-07 · ACCOUNT SNAPSHOTS WITH EXPLICIT STALENESS</p>
+    <ol><li>Open Positions and choose all accounts or an account filter.</li><li>Request Refresh positions for an asynchronous one-off fetch, or explicitly Enable monitoring.</li><li>Run the separate monitor worker for ongoing opted-in polling. Pause monitoring to stop that scheduled preference.</li><li>Review last successful fetch time, freshness/error status, position quantities and broker-provided values before interpreting totals.</li></ol>
+    <p>Polling targets five seconds; snapshots become stale after fifteen seconds. Cooldown/concurrent refresh requests coalesce. These are REST snapshots, not tick streaming; snapshot time is fetch time, not a verified exchange quote timestamp.</p>
+    <ul><li>Missing/stale selected-account data makes the combined position total unavailable rather than zero.</li><li>Broker position P&amp;L excludes separate holdings/finalized fees and is not full portfolio or cumulative strategy performance.</li><li>Imported positions remain <strong>Unassigned</strong>; strategy attribution is not inferred from a net broker position.</li><li>Monitoring requires an authenticated broker session and can make real provider requests. It does not submit orders.</li></ul>
+  </section>
+
+  <section class="panel" id="alerts" aria-labelledby="alerts-title">
+    <h2 id="alerts-title">11 / Events and notification delivery</h2>
+    <p class="label">FR-08 · DASHBOARD, BROWSER AND OPTIONAL EXTERNAL CHANNELS</p>
+    <div class="cards"><article class="card"><h3>Workspace event feed</h3><p>The Alerts screen displays persisted event severity, title, detail and time, including research completion/failure events. Empty feeds show an explicit quiet state.</p></article><article class="card"><h3>Browser notifications</h3><p>Enable browser notifications requests browser permission. The dashboard must remain open; historical alerts are not all replayed on initialization. Browser/OS permissions can prevent notifications.</p></article><article class="card"><h3>Telegram and email</h3><p>Both default disabled and require private server configuration plus the alerts worker. The UI shows channel status and delivery status/attempts/error details; it is not a provider-credential editor.</p></article></div>
+    <p>Delivery work uses a persisted outbox with at most five attempts. Interrupted/uncertain sends may be retried and duplicated; exactly-once external delivery is not guaranteed. Email requires certificate-verified STARTTLS. Real delivery has not been certified by this document.</p>
+    <p>Arbitrary user-defined price, risk or P&amp;L threshold-rule management is not a completed feature. Do not interpret the presence of an Alerts screen as a full trading-alert rules engine.</p>
+  </section>
+
+  <section class="panel" id="execution" aria-labelledby="execution-title">
+    <h2 id="execution-title">12 / Execution functionality and critical boundary</h2>
+    <p class="label">FR-09 · BACKEND CAPABILITY · DEFAULT DISABLED · NOT A TRADING RUNBOOK</p>
+    <p>The backend implements per-account execution configuration/activation/halt, order intents, recorded fills, paper fills, broker placement/polling and limited reconciliation. The current Angular dashboard does not supply a complete configuration/order-management interface.</p>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Stage</th><th scope="col">Current behavior</th><th scope="col">Limit</th></tr></thead><tbody>
+      <tr><td>Configuration and activation</td><td>Numerical quantity/value/exposure/loss/quote-age limits are required. New configurations default to disabled PAPER; activation is separate.</td><td>PAPER requires paper capital. LIVE requires an authenticated broker and exact operator confirmation. This guide does not provide activation instructions.</td></tr>
+      <tr><td>Submission</td><td>Disabled accounts are rejected. Risk evaluation includes sizing, funds/exposure, quote age, calendar/window assumptions and recent clean reconciliation for LIVE. Logical keys deduplicate submissions.</td><td>Checks have material approximations; LIVE uses fetched LTP and fetch-time timestamps. Lot size is fixed at 1 and calendar checks use weekdays.</td></tr>
+      <tr><td>Worker placement</td><td>PAPER simulates limit-price fills with synthetic IDs and zero charges. LIVE uses broker DAY/LIMIT orders and polls outcomes/trades.</td><td>Paper fills are not the historical backtest engine and do not establish realistic liquidity, slippage or execution costs.</td></tr>
+      <tr><td>Reconciliation</td><td>Imports trades, records fills, deduplicates broker fills per account and reports unknown trades as Unassigned.</td><td>It counts locally working orders; it does not itself comprehensively compare a fetched broker order list. Clean status is limited evidence.</td></tr>
+    </tbody></table></div>
+    <aside class="notice"><strong>Critical placement-time gap:</strong> pending-order placement does not repeat submission risk/enabled checks and reads current account mode. Halt disables new submissions but does not guarantee queued work will not place and does not cancel working broker orders. Never treat a UI “live locked/disabled” banner, mode change or stopped process as a hard cancellation/interlock.</aside>
+    <p>Handled placement failures are not automatically retried; ambiguous timeouts may still have reached the broker. Interrupted PLACING states require investigation, not blind replay. Real acknowledgements, partial fills, recovery and PostgreSQL concurrency require separate integration validation. See the <a href="execution.md">execution and risk reference</a>.</p>
+  </section>
+
+  <section class="panel" id="dependencies" aria-labelledby="dependencies-title">
+    <h2 id="dependencies-title">13 / Runtime responsibilities and stored information</h2>
+    <div class="table-wrap"><table><thead><tr><th scope="col">Component</th><th scope="col">Functional responsibility</th><th scope="col">When absent / disabled</th></tr></thead><tbody>
+      <tr><td>PostgreSQL + reviewed Alembic schema</td><td>Accounts/encrypted credentials, web sessions, datasets, research requests/results, snapshots, alerts/deliveries and execution records.</td><td>No supported full-runtime SQLite fallback. Health connectivity alone does not verify the whole schema or worker locking.</td></tr>
+      <tr><td>Python API + Angular dashboard</td><td>Owner-authenticated requests, forms, result views and workspace invalidation.</td><td>API startup does not run migrations or start workers. The Angular dev server proxies the API; it has no direct database connection.</td></tr>
+      <tr><td>Research worker</td><td>Backtests, optimization and walk-forward CPU work.</td><td>Research remains queued without a worker.</td></tr>
+      <tr><td>Monitor worker</td><td>Continued polling of opted-in accounts.</td><td>No scheduled monitoring cycle; a UI refresh request is a separate asynchronous API action.</td></tr>
+      <tr><td>Alerts worker</td><td>Dispatch of enabled external provider deliveries.</td><td>External delivery work is not dispatched; reading in-app events is separate.</td></tr>
+      <tr><td>Execution worker</td><td>Order placement, polling and due reconciliation.</td><td>Do not start casually: configured LIVE activity can have real-world effects. Stopping it does not cancel broker orders.</td></tr>
+    </tbody></table></div>
+    <p>Keep credentials private and the encryption key stable. Existing financial data and legacy-adoption safeguards must be preserved; changing documentation does not migrate or alter database records.</p>
+  </section>
+
+  <section class="panel" id="limitations" aria-labelledby="limitations-title">
+    <h2 id="limitations-title">14 / Known gaps and out-of-scope functionality</h2>
+    <ul><li><strong>Readiness response mismatch:</strong> the frontend expects one <code>{enabled, mode, reason}</code> object while the API returns per-account records in an array. The Overview readiness message is not a dependable trading gate.</li><li><strong>Incomplete live controls:</strong> no complete strategy deployment, broker cancellation API or live stop/target management. Pure ledger/risk helpers are not a complete reconciled live trading system.</li><li><strong>Market-data limits:</strong> no tick streaming, resumable historical-download workflow or supported exact-leg options-spread simulation. Corporate actions, holidays and instrument metadata need independent checks.</li><li><strong>Performance limits:</strong> simulated returns, broker position snapshots and persisted-fill estimates measure different things. Complete cumulative account/strategy P&amp;L is not delivered by combining them.</li><li><strong>Integration gates:</strong> real PostgreSQL migrations/locking/concurrent workers; real broker authentication, entitlements, callbacks, acknowledgements/fills; Telegram/email delivery; and application browser end-to-end behavior remain outstanding.</li><li><strong>Verification context:</strong> deterministic tests use mocks and isolated SQLite. The last recorded frontend production build was blocked by absent dependencies; no installation, full-suite run, application build or real-provider operation was performed to create this guide.</li><li><strong>Stale copy:</strong> some README/module/UI statements still describe live placement as absent/locked even though backend code exists. Source-linked limitations take precedence over those labels.</li></ul>
+    <p>Feature IDs FR-01–FR-09 are documentation references only, not claims of tested contractual acceptance. For evidence and unresolved findings, consult <a href="verification.md">verification and known gaps</a>.</p>
+  </section>
+
+  <section id="references" aria-labelledby="references-title">
+    <h2 id="references-title">15 / Related guides and source evidence</h2>
+    <p>This is a source-backed description of the checked-in implementation, not a proposed roadmap or a production-readiness sign-off. All content works offline; links to source files open repository-local references. No scripts, external fonts, analytics or CDN assets are used.</p>
+    <div class="sources"><a href="startup.html">Startup and initial database setup</a><a href="../architecture-diagram/index.html">Visual architecture</a><a href="README.md">Wiki home</a><a href="backend.md">API/security guide</a><a href="research.md">Research details</a><a href="execution.md">Execution details</a><a href="database.md">Database support</a><a href="verification.md">Verification evidence</a></div>
+    <div class="sources"><a href="../frontend/src/app/app.component.html">Dashboard template</a><a href="../frontend/src/app/app.component.ts">Dashboard behavior</a><a href="../backend/python/tradebot/routes.py">API routes</a><a href="../backend/python/tradebot/schemas.py">Input validation</a><a href="../backend/python/tradebot/research.py">Research lifecycle</a><a href="../backend/python/tradebot/history.py">Dataset handling</a><a href="../backend/python/tradebot/portfolio.py">Position snapshots</a><a href="../backend/python/tradebot/alerts.py">External delivery</a><a href="../backend/python/tradebot/execution.py">Execution implementation</a></div>
+  </section>
+</main>
+<footer><span>TRADEBOT / Application functionality</span><span>Source-reviewed <time datetime="2026-12-05">5 December 2026</time> · Offline HTML · No runtime actions</span></footer>
+</body>
+</html>

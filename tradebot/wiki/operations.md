@@ -1,6 +1,8 @@
 # Local operations and troubleshooting
 
-[Wiki home](README.md) | [Verification](verification.md)
+[Wiki home](README.md) | [Verification](verification.md) | [Readable HTML startup guide](startup.html)
+
+For a step-by-step Windows PowerShell walkthrough, open [startup.html](startup.html) directly in a browser. It works offline, includes local setup, environment requirements, API/frontend commands and optional workers, and does not execute commands or load external assets.
 
 Commands below use Windows PowerShell and assume existing dependencies. See [root setup instructions](../README.md) for installation, but consult [known stale statements](verification.md) before relying on execution descriptions. No commands on this page were run against a real database during wiki creation.
 
@@ -15,6 +17,12 @@ Latest recorded cleanup verification passed 74 Python tests, seven frontend test
 Use supported Python 3.12–3.14, Node 22 and local PostgreSQL (selected by the user). The [Compose file](../deploy/compose.yaml) is an optional database-only template, not an application deployment. PostgreSQL was unavailable at the last recorded environment check; verify the current machine before assuming that remains true.
 
 [.env.example](../.env.example) is a variable-name reference, not an automatically loaded dotenv file. Configure each process privately with `DB_PASSWORD`, `{bcrypt}`-prefixed `APP_PASSWORD_HASH`, and `BROKER_ENCRYPTION_KEY` (base64 of exactly 32 random bytes), plus database location/user as needed. Never print environment values or reuse test secrets. Back up the stable encryption key separately from the database. Secure cookies default to true; trusted local HTTP requires explicit `COOKIE_SECURE=false`.
+
+## Initial database setup
+
+Use the [HTML PostgreSQL setup walkthrough](startup.html#database-install) or the [database setup checklist](database.md#initial-postgresql-setup-on-windows) to install the Windows server/tools, check its service and port, create an isolated non-superuser role/database using a private password prompt, and verify the application connection. The example role/database is `tradebot_test`; inspect existing names rather than dropping or overwriting them. SQL Shell/psql commands and PowerShell commands are labelled separately.
+
+After setup, configure each backend process privately and review the migration target below. These instructions do not authorize an actual installation, credential change or database migration as part of editing documentation.
 
 ## Migration boundary
 

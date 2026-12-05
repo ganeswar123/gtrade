@@ -14,6 +14,37 @@ Source-reviewed 2026-12-05. **PostgreSQL is still required for normal applicatio
 | SQLite | Isolated unit/integration fixtures and migration tests only | No supported application/demo startup command or environment toggle |
 | MySQL/MariaDB/SQL Server | Not supported by current runtime configuration | Not a drop-in connection-string replacement |
 
+## Initial PostgreSQL setup on Windows
+
+For the formatted walkthrough, open the [HTML database setup section](startup.html#database-install). These are operator instructions, not commands executed or integration-verified during this documentation update.
+
+1. Use the [official PostgreSQL Windows installer](https://www.postgresql.org/download/windows/). Install Server and Command Line Tools; pgAdmin is optional. Use a maintained PostgreSQL 16 patch to match the repository template's major version. Keep the administrator password private; do not use the administrator as the app account.
+2. Confirm the intended Windows service is running using Services or `Get-Service -Name '*postgres*' | Select-Object Name, Status`. Check the selected local port with `Test-NetConnection -ComputerName 127.0.0.1 -Port 5432`. Do not stop an unrelated listener, expose PostgreSQL publicly or weaken authentication rules.
+3. Open SQL Shell (psql) from the Start menu, or, if it is on PATH, connect with `psql -X -h 127.0.0.1 -p 5432 -U postgres -d postgres -W`. Use your actual administrator and selected port; enter its password at the private prompt. A missing `psql` command does not necessarily mean the server is missing.
+4. At the **psql prompt, not PowerShell**, inspect the example names before creating anything:
+
+```text
+\du tradebot_test
+\l tradebot_test
+```
+
+Only if both names are unused and the target is confirmed, explicitly create an isolated local role/database:
+
+```text
+CREATE ROLE tradebot_test LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE;
+\password tradebot_test
+CREATE DATABASE tradebot_test OWNER tradebot_test;
+\q
+```
+
+`\password` privately prompts twice for the application database password. Do not embed a password in SQL/URLs, reset existing users, drop existing objects or substitute production data. If either name exists, inspect it or choose new names consistently instead of rerunning creation blindly.
+
+5. Connect from PowerShell as the app user: `psql -X -h 127.0.0.1 -p 5432 -U tradebot_test -d tradebot_test -W`. Alternatively, use SQL Shell with the same connection fields. At the psql prompt, run `SELECT current_database(), current_user;` and `\conninfo`; both names should be `tradebot_test`. Exit with `\q`.
+6. Configure each backend process privately: `DB_URL=postgresql://127.0.0.1:5432/tradebot_test`, `DB_USER=tradebot_test`, and `DB_PASSWORD` set to the new role's password. These are environment values, not a dotenv file the app will auto-load. Dashboard username/password-hash and encryption-key settings are separate requirements; see the [HTML settings checklist](startup.html#environment).
+7. After installing backend dependencies and reviewing the fresh isolated target, follow the [schema preparation step](startup.html#migrations). From `backend`, use `.venv/Scripts/python.exe -m alembic upgrade head`, then `-m alembic current` and `-m alembic heads` with that interpreter to compare the applied revision against the available head. Startup does not migrate automatically. Existing databases require backup/adoption review, not a blind upgrade or recreated schema.
+
+Adjust every host/port/name consistently if your installation differs. Connection checks prove connectivity only; they do not certify PostgreSQL locking, provider behavior or complete application readiness.
+
 ## Why changing DB_URL is insufficient
 
 - [config.py](../backend/python/tradebot/config.py): `database_url_from_env()` rejects non-PostgreSQL URLs and selects the psycopg driver. `Settings.__post_init__()` also rejects non-PostgreSQL engines unless explicitly constructed with `testing=True`. `Settings.from_env()` does not expose that test flag as a runtime bypass.

@@ -4,6 +4,12 @@ A trading research and account-monitoring application for Zerodha and Dhan, with
 
 > **Current milestone: research and read-only monitoring. This is not a completed live-trading system. Live order placement is unimplemented and locked.**
 
+## Application wiki and skills
+
+See the [application wiki](wiki/README.md) for architecture, backend/API, frontend, research, execution, operations and verification guides. It also indexes five shared skills with canonical workflows under `.devin/skills/` and Claude Code entry points under `.claude/skills/`. Claude Code loads shared project guidance through [CLAUDE.md](CLAUDE.md); see the [Claude Code setup guide](wiki/README.md#claude-code-setup).
+
+The [source-review findings](wiki/verification.md) identify stale execution descriptions in this README and known contract/operational gaps. Consult those findings before relying on the execution statements below.
+
 ## Current capabilities
 
 - Owner login, database-backed sessions, CSRF protection and encrypted broker secrets/access tokens.
@@ -25,8 +31,7 @@ Real broker authentication, external notification delivery and PostgreSQL runtim
 | API and research | Python 3.12–3.14, FastAPI, SQLAlchemy, Pydantic |
 | Dashboard | Angular 20, TypeScript, standalone components and signals |
 | Database | PostgreSQL; Alembic migrations |
-| Background processes | Separate research, monitoring and alert workers |
-| Legacy reference | Java 17 / Spring Boot sources and tests retained |
+| Background processes | Separate Python research, monitoring, alert and execution workers |
 
 ```text
 backend/
@@ -36,7 +41,6 @@ backend/
   pyproject.toml         Package configuration and CLI entry points
   requirements.lock      Pinned runtime dependencies
   requirements-dev.lock  Pinned test and audit dependencies
-  src/                   Retained Java sources, resources and tests
 frontend/
   src/                   Angular dashboard
   tests/                 Frontend utility and session-client tests
@@ -53,7 +57,7 @@ AGENTS.md                Detailed project conventions and verification notes
 - A local PostgreSQL server. PostgreSQL 16 matches the existing database container configuration.
 - Broker API access and appropriate historical-data subscriptions for real provider checks.
 
-Use current security maintenance patches within supported versions. Java and Maven are needed only for the retained legacy implementation, not for starting the Python backend.
+Use current security maintenance patches within supported versions. The backend is Python-only; unused Java/Spring Boot sources, tests, Maven build and generated artifacts were removed with explicit approval. Java and Maven are not required. Python legacy data-format compatibility and Alembic adoption safeguards remain.
 
 The commands below use **Windows PowerShell**. Start in the repository root. On Linux, replace `.venv/Scripts/python.exe` with `.venv/bin/python` and use the corresponding shell commands for changing directories and setting environment variables.
 
@@ -203,12 +207,12 @@ npm audit --omit=dev
 
 ### Last recorded verification
 
-- 66 Python tests passed, including loopback HTTP/session/CSRF/SSE checks; Ruff and dependency consistency checks passed.
+- Java cleanup verification: 74 Python tests passed, including loopback HTTP/session/CSRF/SSE checks; Ruff and dependency consistency checks passed.
 - Database tests exercised isolated SQLite migrations and PostgreSQL offline DDL compilation, **not** PostgreSQL transaction or locking behavior.
-- Seven frontend tests and the production build passed. These tests are not a browser end-to-end suite.
+- Seven frontend tests passed. The current production build was attempted but blocked because frontend dependencies are not installed (`ng` unavailable); the user declined installation. A previous build passed, but that does not verify the current checkout. These tests are not a browser end-to-end suite.
 - Python dependency auditing and Angular production auditing reported no known vulnerabilities. The private editable Python project itself cannot be audited through PyPI. The last full frontend audit reported 16 moderate development-tool findings; do not force major upgrades or weaken security controls to hide them.
 - The Python suite emits a non-failing Starlette/HTTPX test-client deprecation warning.
-- All 32 retained Java tests and the legacy Maven package build passed on Java 17. Run `mvn -B verify` from `backend` only when checking that legacy implementation.
+- Unused Java sources/tests/resources, `backend/pom.xml` and generated Maven output were removed with explicit user approval. Python compatibility tests and Alembic migrations were preserved; there is no Maven build in this checkout.
 
 These results describe the last local checks, not a production-readiness certification.
 
@@ -224,4 +228,4 @@ These results describe the last local checks, not a production-readiness certifi
 - Python research uses `bar-engine-py-1`; completed Java reports remain readable, but unavailable engine versions are not silently replayed. Python random-search seeds do not claim Java sequence parity.
 - PostgreSQL runtime, broker entitlements/authentication, static IP setup, provider delivery and browser end-to-end verification are still required before production cutover.
 
-See [AGENTS.md](AGENTS.md) for detailed development conventions, migration boundaries and operational notes. Keep the Java sources for reference and controlled rollback until the Python replacement is adequately verified.
+See [AGENTS.md](AGENTS.md) for detailed development conventions, migration boundaries and operational notes. The backend is Python-only after approved legacy-source cleanup; production verification gates remain outstanding. Historical database adoption still requires backup and explicit operator review.

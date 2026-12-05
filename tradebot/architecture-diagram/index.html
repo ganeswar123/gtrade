@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tradebot system architecture, process boundaries and research, monitoring and execution workflows.">
+  <title>Tradebot | Application architecture</title>
+  <link rel="stylesheet" href="architecture.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js" integrity="sha256-B+N9+pezN8zIU2XVft35m5cG8J2ztZsmDQMzsjs0PEs=" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script defer src="architecture.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to architecture</a>
+<header class="hero">
+  <div class="topline"><a class="brand" href="../wiki/README.md">TRADEBOT / ENGINEERING</a><label class="theme-control"><input id="theme" type="checkbox"> Dark theme</label></div>
+  <p class="eyebrow">SYSTEM ATLAS · VERSION 1.0</p>
+  <h1>One platform.<br><span>Distinct responsibilities.</span></h1>
+  <p class="intro">A source-grounded view of the research, account monitoring and gated execution platform. Explore what runs, how data moves, and where verification stops.</p>
+  <div class="badges"><span>Angular 20</span><span>Python / FastAPI</span><span>PostgreSQL</span><span>4 worker roles</span></div>
+  <nav aria-label="Page sections"><a href="#system">System map</a><a href="#workflows">Workflows</a><a href="#interactive">Interactive diagrams</a><a href="#boundaries">Boundaries &amp; sources</a></nav>
+</header>
+<main id="main">
+  <aside class="notice"><strong>Implementation is not production verification.</strong> LIVE adapters exist but default to inert. PostgreSQL runtime, real brokers, provider delivery and browser end-to-end behavior remain integration gates. This page never connects to the application or places orders.</aside>
+  <section id="system" aria-labelledby="system-title">
+    <div class="section-heading"><div><p class="eyebrow">01 / SYSTEM MAP</p><h2 id="system-title">A modular backend, not a microservice mesh</h2></div><p>One Python codebase; independently operated API and worker processes.</p></div>
+    <div class="legend" aria-label="Diagram legend"><span class="ui">Presentation</span><span class="api">API &amp; services</span><span class="worker">Background processes</span><span class="data">Persistence</span><span class="external">External provider</span><span>Solid arrow: request / access</span><span>Dashed arrow: asynchronous handoff</span></div>
+    <div class="system-map">
+      <div class="layer ui"><div class="layer-label">PRESENTATION <small>Owner browser</small></div><div class="cards"><article class="component"><h3>Angular dashboard</h3><p>Standalone components · signals · plain CSS</p><p>Accounts, positions, backtests, optimization and alerts</p></article><article class="component"><h3>Session-aware client</h3><p>Same-origin fetch + CSRF token</p><p>EventSource invalidates views; it is not market tick streaming.</p></article></div></div>
+      <div class="flow-line">↓ HTTP /api requests · ↑ JSON responses &amp; SSE revisions</div>
+      <div class="layer api"><div class="layer-label">API &amp; DOMAIN <small>FastAPI · loopback :8080</small></div><div class="cards"><article class="component"><h3>Security boundary</h3><p>Owner sessions, CSRF, request limits, encrypted broker secrets and sanitized errors</p></article><article class="component"><h3>Thin HTTP routes</h3><p>Account connections, historical downloads, research jobs, portfolio views and execution intents</p></article><article class="component"><h3>Shared services</h3><p>Explicit dependency assembly, SQLAlchemy Core, Decimal financial values and UTC normalization</p></article></div></div>
+      <div class="flow-line async">↓ Database-backed jobs / intents / outbox · ↑ saved reports / snapshots / status</div>
+      <div class="layer worker"><div class="layer-label">WORKERS <small>One role per process</small></div><div class="cards four"><article class="component"><h3>Research</h3><p>Claim queued manifests; run backtests, bounded optimization and walk-forward studies.</p><span class="tag">No live-order adapter</span></article><article class="component"><h3>Monitor</h3><p>Opt-in REST position polling; target five seconds, stale after fifteen.</p><span class="tag">Not tick streaming</span></article><article class="component"><h3>Alerts</h3><p>Persistent outbox; up to five delivery attempts with provider opt-in.</p><span class="tag">Disabled by default</span></article><article class="component"><h3>Execution</h3><p>Claim pending orders, paper fills or broker placement, polling and limited reconciliation.</p><span class="tag">Explicit activation required</span></article></div></div>
+      <div class="flow-line">↕ API and workers independently access shared durable state</div>
+      <div class="layer data"><div class="layer-label">PERSISTENCE <small>PostgreSQL · Alembic</small></div><div class="cards"><article class="component"><h3>Accounts &amp; security</h3><p>Broker accounts, encrypted credentials, web sessions and login guards</p></article><article class="component"><h3>Research &amp; monitoring</h3><p>Checksummed datasets, job manifests/results, snapshots, leases and alert outbox</p></article><article class="component"><h3>Execution records</h3><p>Risk configuration, intents, orders, attributed fills and reconciliation records</p></article></div></div>
+      <div class="provider-grid"><article class="component external"><p class="eyebrow">EXTERNAL / HTTPS</p><h3>Zerodha &amp; Dhan</h3><p>API account/history services and monitor/execution workers call broker REST endpoints. Research simulation reads saved datasets only.</p></article><article class="component external"><p class="eyebrow">EXTERNAL / OPT-IN</p><h3>Telegram &amp; email</h3><p>Alerts worker → Telegram HTTPS or certificate-verified STARTTLS SMTP. Timeouts may duplicate delivery.</p></article></div>
+    </div>
+    <div class="notes-grid"><article><h3>Development versus deployment</h3><p>Angular's existing development proxy forwards API/docs to :8080. Same-origin HTTPS is a deployment requirement, not an already-provisioned production proxy.</p></article><article><h3>One runtime database</h3><p>Native local PostgreSQL is the selected setup; Compose is optional. SQLite is test-only, not a supported runtime switch.</p></article><article><h3>Python-only backend</h3><p>The unused Spring Boot sources, Maven build and generated artifacts were removed with approval. Legacy data-format compatibility and Alembic adoption safeguards remain.</p></article></div>
+  </section>
+  <section id="workflows" aria-labelledby="workflows-title">
+    <p class="eyebrow">02 / WORKFLOWS</p><h2 id="workflows-title">Follow the work, not just the boxes</h2>
+    <article class="workflow"><h3>A. Research → saved report</h3><ol class="flowchart"><li class="flow-step"><strong>1 / Dashboard</strong>Choose a broker dataset and bounded simulation/study configuration.</li><li class="flow-step"><strong>2 / API security</strong>Authenticate owner, validate CSRF and schema.</li><li class="flow-step flow-decision"><strong>3 / Research service: valid?</strong>Check dataset alignment, supported strategy and queue capacity.<span class="flow-error">No → sanitized error; do not queue.</span></li><li class="flow-step"><strong>4 / PostgreSQL</strong>Persist immutable request manifest and QUEUED job.</li><li class="flow-step"><strong>5 / Research worker</strong>Claim → RUNNING → simulate, optimize or evaluate walk-forward.</li><li class="flow-step flow-success"><strong>6 / Saved report + UI</strong>Persist outcome and alert; SSE revision prompts a dashboard refresh.</li></ol><p class="caption">Cancellation/time budget → CANCELLED; incompatible engine/failure → FAILED; expired running leases → INTERRUPTED. No automatic promotion to trading. Holdout remains untouched by ranking.</p></article>
+    <article class="workflow"><h3>B. Monitor → snapshot → optional notification</h3><ol class="flowchart"><li class="flow-step"><strong>1 / Owner opt-in</strong>Enable monitoring through the protected API.</li><li class="flow-step"><strong>2 / Monitor worker</strong>Lease/cooldown-controlled REST polling for enabled accounts.</li><li class="flow-step flow-decision"><strong>3 / Broker response usable?</strong>Persist snapshot and applicable alerts.<span class="flow-error">No → retain visible errors/staleness; do not invent positions.</span></li><li class="flow-step"><strong>4 / Dashboard</strong>SSE revision → reload snapshot; stale/unknown P&amp;L is not zero.</li><li class="flow-step flow-decision"><strong>5 / Provider enabled?</strong>Alerts worker claims due outbox delivery.<span class="flow-error">No → dashboard remains available; no external send.</span></li><li class="flow-step flow-success"><strong>6 / Delivery status</strong>Record success or bounded retry/failure. Timeouts may duplicate sends.</li></ol><p class="caption">Broker position P&amp;L excludes separate holdings/finalized fees and is not cumulative strategy P&amp;L. Fetch time is not exchange quote time.</p></article>
+    <article class="workflow"><h3>C. Gated intent → paper or broker execution</h3><ol class="flowchart"><li class="flow-step"><strong>1 / Explicit configuration</strong>Numerical risk limits; PAPER needs capital. LIVE activation needs authenticated broker + exact confirmation.</li><li class="flow-step flow-decision"><strong>2 / Submission risk checks pass?</strong>Enabled account, funds, exposure, loss, quantity, quote and session; LIVE needs clean recent reconciliation.<span class="flow-error">No → reject; no queued intent.</span></li><li class="flow-step"><strong>3 / Durable queue</strong>Persist deduplicated intent and pending execution order.</li><li class="flow-step flow-decision"><strong>4 / Execution worker: current mode?</strong>PAPER → synthetic fill at limit, zero charges. LIVE → broker DAY/LIMIT placement.</li><li class="flow-step"><strong>5 / Poll &amp; ingest</strong>Track acknowledged orders and deduplicated broker fills; unknown trades remain Unassigned.</li><li class="flow-step flow-success"><strong>6 / Persist outcome</strong>Save order/fill state and limited reconciliation evidence; investigate uncertainty.</li></ol><p class="notice"><strong>Placement-time gap:</strong> queued placement does not repeat submission risk/enabled checks and reads current account mode. Halt blocks new submissions, not queued/working orders. Ambiguous timeouts must not be automatically resubmitted.</p></article>
+  </section>
+  <section id="interactive" aria-labelledby="interactive-title">
+    <p class="eyebrow">03 / INTERACTIVE EXPLORER</p><h2 id="interactive-title">Three views of the same system</h2><p>Mermaid 11.12.0 loads from a pinned, integrity-checked CDN asset. The overview above and diagram source below remain available offline. Controls only change this document.</p>
+    <p id="diagram-status" role="status">Interactive rendering requires JavaScript and CDN access. Source definitions are available below.</p>
+    <div class="mermaid-section">
+      <fieldset class="diagram-picker"><legend>Choose a diagram</legend><label><input type="radio" name="diagram" value="architecture" checked> Architecture</label><label><input type="radio" name="diagram" value="sequence"> Research sequence</label><label><input type="radio" name="diagram" value="decision"> Execution decisions</label></fieldset>
+      <article class="diagram-panel" id="architecture"><h3>System architecture</h3><div class="diagram-tools" role="group" aria-label="Architecture zoom"><button disabled data-zoom="out">Zoom out</button><button disabled data-zoom="in">Zoom in</button><button disabled data-zoom="reset">Reset</button><output>100%</output></div><div class="mermaid-wrapper" tabindex="0" role="region" aria-label="System architecture diagram"><div class="diagram-canvas"></div></div><details><summary>Architecture diagram source</summary><pre class="diagram-source">flowchart TB
+  subgraph Presentation
+    UI[Angular dashboard]
+  end
+  subgraph API_Process[FastAPI process]
+    SEC[Owner session and CSRF boundary]
+    API[Routes and shared domain services]
+    SEC --> API
+  end
+  subgraph Independent_Workers[Independent worker processes]
+    R[Research]
+    M[Monitor]
+    A[Alerts]
+    E[Execution]
+  end
+  DB[(PostgreSQL durable state)]
+  B[Zerodha and Dhan REST]
+  N[Telegram and STARTTLS SMTP]
+  UI -->|Same-origin HTTP| SEC
+  API -->|JSON responses| UI
+  API -.->|SSE revisions - not ticks| UI
+  API -->|Accounts and history| B
+  API --> DB
+  DB -.->|Queued jobs| R
+  R -->|Reports and alerts| DB
+  M -->|Opt-in position polling| B
+  M -->|Snapshots and alerts| DB
+  DB -.->|Delivery outbox| A
+  A -->|Opt-in sends| N
+  A -->|Delivery status| DB
+  DB -.->|Pending orders| E
+  E -->|Activated LIVE orders and polling| B
+  E -->|Paper or broker fills and reconciliation| DB
+  M -->|Leases and account reads| DB
+  classDef presentation fill:#dbeafe,color:#172554,stroke:#2563eb
+  classDef services fill:#ccfbf1,color:#134e4a,stroke:#0f766e
+  classDef workers fill:#ede9fe,color:#3b0764,stroke:#7c3aed
+  classDef persistence fill:#fef3c7,color:#451a03,stroke:#b45309
+  classDef provider fill:#f1f5f9,color:#0f172a,stroke:#475569,stroke-dasharray:5 5
+  class UI presentation
+  class SEC,API services
+  class R,M,A,E workers
+  class DB persistence
+  class B,N provider</pre></details></article>
+      <article class="diagram-panel" id="sequence"><h3>Research request, background work and refresh</h3><div class="diagram-tools" role="group" aria-label="Research sequence zoom"><button disabled data-zoom="out">Zoom out</button><button disabled data-zoom="in">Zoom in</button><button disabled data-zoom="reset">Reset</button><output>100%</output></div><div class="mermaid-wrapper" tabindex="0" role="region" aria-label="Research sequence diagram"><div class="diagram-canvas"></div></div><details><summary>Sequence diagram source</summary><pre class="diagram-source">sequenceDiagram
+  actor Owner
+  participant UI as Angular dashboard
+  participant API as FastAPI and security
+  participant DB as PostgreSQL
+  participant Worker as Research worker
+  Owner->>UI: Submit research configuration
+  UI->>API: POST research with session and CSRF
+  alt Invalid authentication or input
+    API-->>UI: Sanitized error response
+  else Valid request and available capacity
+    API->>DB: Store manifest and QUEUED job
+    API-->>UI: Saved job identifier
+    Worker->>DB: Claim oldest job and mark RUNNING
+    Note over Worker: CPU simulation outside API process
+    alt Success
+      Worker->>DB: Save COMPLETED report and alert
+    else Cancellation or failure
+      Worker->>DB: Save CANCELLED or FAILED outcome
+    end
+    loop Dashboard EventSource connection
+      API->>DB: Read dashboard revision
+      API-->>UI: SSE revision
+    end
+    UI->>API: Refresh lists and selected report
+    API->>DB: Read saved metadata and result
+    API-->>UI: JSON report
+  end</pre></details></article>
+      <article class="diagram-panel" id="decision"><h3>Execution decisions and verification boundaries</h3><div class="diagram-tools" role="group" aria-label="Execution decisions zoom"><button disabled data-zoom="out">Zoom out</button><button disabled data-zoom="in">Zoom in</button><button disabled data-zoom="reset">Reset</button><output>100%</output></div><div class="mermaid-wrapper" tabindex="0" role="region" aria-label="Execution decision diagram"><div class="diagram-canvas"></div></div><details><summary>Decision diagram source</summary><pre class="diagram-source">flowchart TD
+  Start([API order request]) --> Enabled{Configured and activated?}
+  Enabled -->|No| Reject[Reject submission]
+  Enabled -->|Yes| Risk{Submission risk checks pass?}
+  Risk -->|No| Reject
+  Risk -->|Yes| Dedupe{New logical key?}
+  Dedupe -->|No| Reject
+  Dedupe -->|Yes| Queue[Persist pending intent and order]
+  Queue -.-> Claim[Execution worker claims order]
+  Claim --> Gap[No repeated submission risk or enabled check]
+  Gap --> Mode{Current account mode?}
+  Mode -->|PAPER| Paper[Synthetic fill at limit with zero charges]
+  Mode -->|LIVE| Broker[Broker DAY LIMIT placement]
+  Broker --> Ack{Acknowledged?}
+  Ack -->|Yes| Poll[Poll orders and ingest broker trades]
+  Ack -->|Handled failure| Failed[FAILED - no implicit placement retry]
+  Failed --> Review[Investigate broker state before resubmission]
+  Poll --> Store[Persist fills and limited reconciliation]
+  Paper --> Store
+  Claim -.-> Interrupted[Interrupted PLACING requires investigation]
+  classDef error fill:#fee2e2,color:#7f1d1d,stroke:#b91c1c
+  classDef success fill:#dcfce7,color:#14532d,stroke:#15803d
+  classDef warning fill:#fef3c7,color:#451a03,stroke:#b45309
+  class Reject,Failed error
+  class Paper,Store success
+  class Gap,Review,Interrupted warning</pre></details></article>
+    </div>
+    <noscript><p class="notice">JavaScript is disabled. All static diagrams and Mermaid source definitions remain readable; interactive rendering and zoom are unavailable.</p></noscript>
+  </section>
+  <section id="boundaries" aria-labelledby="boundaries-title"><p class="eyebrow">04 / EVIDENCE &amp; BOUNDARIES</p><h2 id="boundaries-title">Read the limits with the architecture</h2><div class="notes-grid"><article><h3>Security is a boundary</h3><p>Database-backed owner sessions, CSRF on writes, stable encryption keys, secure cookies and sanitized logs. API startup does not migrate or launch workers.</p></article><article><h3>Execution is not complete</h3><p>Weekday-only calendar, fetch-time quote age, lot size 1, approximate exposure/P&amp;L and limited reconciliation. No cancellation API, stop management or research-to-live deployment.</p></article><article><h3>Verification is separate</h3><p>SQLite/mocked transport tests do not establish PostgreSQL locking or real provider behavior. Frontend utility tests are not browser end-to-end checks; readiness response typing has documented drift.</p></article></div><div class="source-links"><a href="../wiki/architecture.md">Architecture wiki</a><a href="../wiki/verification.md">Known gaps &amp; verification</a><a href="../backend/python/tradebot/services.py">Service assembly</a><a href="../backend/python/tradebot/worker.py">Worker dispatch</a><a href="../backend/python/tradebot/routes.py">HTTP &amp; SSE routes</a><a href="../wiki/execution.md">Execution limitations</a></div></section>
+</main>
+<footer><span>TRADEBOT / Architecture reference</span><span>Source reviewed <time datetime="2026-12-05">5 December 2026</time> · v1.0 · No live connections</span></footer>
+</body>
+</html>
